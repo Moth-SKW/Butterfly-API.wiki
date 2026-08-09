@@ -13,6 +13,11 @@
 * [[Client Registration]]
 * [[Bootstrap Helpers]]
 
+### Items & Blocks
+
+* [[Items]]
+* [[Blocks and Multiblocks]]
+
 ### Creative Tabs
 
 * [[Creative Tabs]]
