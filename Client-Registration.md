@@ -1,81 +1,91 @@
-Client Registration
+Bootstrap Helpers
 
-Butterfly API provides ClientRegistrar for common client-side registration tasks.
+Butterfly API provides two small helpers for initialization code that should only run once:
 
-Client registration must only be performed on the physical client.
+Bootstrap
+RunOnce
+Bootstrap
 
-Getting the Client Registrar
+Bootstrap groups one or more initialization steps and prevents them from being executed more than once.
 
-From your ModContext:
+Create one with:
 
-MOD.client();
+private static final Bootstrap BOOTSTRAP =
+        Bootstrap.create();
 
-This should normally be used from your Fabric client initializer.
+Then run your initialization:
 
-public class ExampleModClient implements ClientModInitializer {
-
-    @Override
-    public void onInitializeClient() {
-        ClientRegistrar client = ExampleMod.MOD.client();
-    }
+public static void init() {
+    BOOTSTRAP.run(
+            ModItems::init,
+            ModBlocks::init,
+            ModSounds::init
+    );
 }
 
-Calling MOD.client() on a dedicated server will throw an IllegalStateException.
+The first call runs every supplied step.
 
-Block Render Layers
-Cutout
-MOD.cutout(EXAMPLE_BLOCK);
+Later calls do nothing.
 
-Multiple blocks can be supplied:
+Checking Whether It Ran
+BOOTSTRAP.hasRun();
 
-MOD.cutout(
-        EXAMPLE_BLOCK,
-        SECOND_BLOCK,
-        THIRD_BLOCK
-);
-Cutout Mipped
-MOD.cutoutMipped(EXAMPLE_BLOCK);
+Returns true after the bootstrap successfully runs.
 
-In the current 1.21.11 implementation, cutoutMipped(...) uses the same CUTOUT render layer as cutout(...).
+Return Value
 
-Translucent
-MOD.translucent(EXAMPLE_BLOCK);
-Entity Renderers
-MOD.entityRenderer(
-        EXAMPLE_ENTITY,
-        ExampleEntityRenderer::new
+run(...) also returns a boolean:
+
+boolean ran = BOOTSTRAP.run(
+        ModItems::init,
+        ModBlocks::init
 );
 
-The equivalent ClientRegistrar method is:
+It returns:
 
-MOD.client().entity(...);
-Block Entity Renderers
-MOD.blockEntityRenderer(
-        EXAMPLE_BLOCK_ENTITY,
-        ExampleBlockEntityRenderer::new
+true
+
+when the initialization runs for the first time.
+
+It returns:
+
+false
+
+when the bootstrap has already run.
+
+RunOnce
+
+RunOnce is the smaller version of the same idea.
+
+Create one with:
+
+private static final RunOnce INIT =
+        RunOnce.create();
+
+Then:
+
+public static void init() {
+    INIT.run(() -> {
+        // initialization
+    });
+}
+Checking RunOnce
+INIT.hasRun();
+
+Like Bootstrap, run(...) returns true when the action runs and false when it has already run.
+
+Bootstrap vs RunOnce
+
+Use Bootstrap when initialization naturally consists of multiple steps:
+
+BOOTSTRAP.run(
+        ModItems::init,
+        ModBlocks::init,
+        ModEntities::init
 );
 
-The equivalent ClientRegistrar method is:
+Use RunOnce when you simply need to protect one action:
 
-MOD.client().blockEntity(...);
-Screens
+INIT.run(ModItems::register);
 
-Register a handled screen with:
-
-MOD.screen(
-        EXAMPLE_SCREEN_HANDLER,
-        ExampleScreen::new
-);
-Model Layers
-MOD.modelLayer(
-        EXAMPLE_MODEL_LAYER,
-        ExampleModel::getTexturedModelData
-);
-Particle Factories
-MOD.particleFactory(
-        EXAMPLE_PARTICLE,
-        ExampleParticle.Factory::new
-);
-Related Pages
-[[Mod Context]]
-[[Registration]]
+Both helpers are designed to prevent accidental duplicate initialization.
