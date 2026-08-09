@@ -1,8 +1,6 @@
 # Registration
 
-Butterfly API provides registration helpers through `ModContext` and `Registrar`.
-
-For most normal registrations, you can use the shortcut methods directly on your `ModContext`.
+Butterfly API provides shortcuts for common Minecraft registration through your `ModContext`.
 
 ```java
 public static final ModContext MOD =
@@ -14,182 +12,173 @@ public static final ModContext MOD =
 Register an item with:
 
 ```java
-public static final Item EXAMPLE_ITEM = MOD.item(
-        "example_item",
-        settings -> new Item(settings)
+import net.minecraft.item.Item;
+
+public static final Item SILK_SCRAP = MOD.item(
+        "silk_scrap",
+        settings -> new Item(settings.maxCount(64))
 );
 ```
 
-This registers:
+This registers the item as:
 
 ```text
-example_mod:example_item
+example_mod:silk_scrap
 ```
 
-The factory receives item settings containing the correct 1.21.11 registry key.
+For additional item-specific helpers, see [[Items]].
 
 ## Blocks
 
-Register a block and matching block item with:
+Register a block with a matching block item using:
 
 ```java
-public static final Block EXAMPLE_BLOCK = MOD.block(
-        "example_block",
-        settings -> new Block(settings)
+import net.minecraft.block.Block;
+import net.minecraft.sound.BlockSoundGroup;
+
+public static final Block POLISHED_SILK = MOD.block(
+        "polished_silk",
+        settings -> new Block(settings
+                .strength(1.5F, 3.0F)
+                .sounds(BlockSoundGroup.WOOL))
 );
 ```
 
-By default, `block(...)` registers both:
-
-```text
-example_mod:example_block
-```
-
-as a block and as an item.
-
 ## Blocks Without Items
 
-Use `blockOnly(...)` when the block should not receive a matching item.
+Use `blockOnly(...)` when the block should not receive a matching block item.
 
 ```java
-Block block = new Block(MOD.blockSettings("example_block"));
-
-MOD.blockOnly("example_block", block);
-```
-
-## Doors
-
-The `door(...)` helper registers a block with a `TallBlockItem` instead of a normal `BlockItem`.
-
-```java
-MOD.door("example_door", EXAMPLE_DOOR);
+public static final Block INVISIBLE_TRIGGER = MOD.blockOnly(
+        "invisible_trigger",
+        new Block(MOD.blockSettings("invisible_trigger")
+                .noCollision()
+                .nonOpaque())
+);
 ```
 
 ## Block Builder
 
-For more control, use `blockBuilder(...)`.
+For blocks requiring additional customization, use:
 
 ```java
-public static final BlockRegistration<Block> EXAMPLE_BLOCK =
-        MOD.blockBuilder("example_block", Block::new)
-                .settings(settings -> settings.strength(2.0F))
-                .register();
+MOD.blockBuilder(...)
 ```
 
-The builder uses a normal block item by default.
+The block builder supports:
 
-### Change Item Settings
+* Custom block settings
+* Custom item settings
+* Custom block item factories
+* Tall block items
+* Blocks without items
 
-```java
-MOD.blockBuilder("example_block", Block::new)
-        .itemSettings(settings -> settings.maxCount(16))
-        .register();
-```
+It also returns both the registered block and item through `BlockRegistration`.
 
-### No Block Item
-
-```java
-MOD.blockBuilder("example_block", Block::new)
-        .noItem()
-        .register();
-```
-
-### Tall Block Item
-
-```java
-MOD.blockBuilder("example_door", settings -> new DoorBlock(...))
-        .tallBlockItem()
-        .register();
-```
-
-### Custom Item Factory
-
-```java
-MOD.blockBuilder("example_block", Block::new)
-        .itemFactory(block -> new CustomBlockItem(
-                block,
-                MOD.itemSettings("example_block")
-        ))
-        .register();
-```
-
-`register()` returns a `BlockRegistration` containing:
-
-```java
-registration.block();
-registration.item();
-```
-
-The item may be `null` when `.noItem()` is used.
+See [[Blocks and Multiblocks]] for the full block API.
 
 ## Sounds
 
-Create and register a normal sound event with:
+Register a sound event with:
 
 ```java
-public static final SoundEvent EXAMPLE_SOUND =
-        MOD.sound("example_sound");
+import net.minecraft.sound.SoundEvent;
+
+public static final SoundEvent SILK_CHIME =
+        MOD.sound("silk_chime");
 ```
 
-You can also provide an existing `SoundEvent`:
+The corresponding sound should be defined in:
+
+```text
+assets/<modid>/sounds.json
+```
+
+Example:
+
+```json
+{
+  "silk_chime": {
+    "sounds": [
+      "example_mod:silk_chime"
+    ]
+  }
+}
+```
+
+## Other Registration Shortcuts
+
+Butterfly API also provides shortcuts for:
 
 ```java
-MOD.sound("example_sound", soundEvent);
+MOD.entity("fluttering_mob", entityType);
+
+MOD.blockEntityType(
+        "display_case",
+        blockEntityType
+);
+
+MOD.screenHandler(
+        "display_case",
+        screenHandlerType
+);
+
+MOD.statusEffect(
+        "silk_touchdown",
+        statusEffect
+);
+
+MOD.potion(
+        "silk_touchdown",
+        potion
+);
+
+MOD.recipeSerializer(
+        "looming",
+        recipeSerializer
+);
+
+MOD.recipeType(
+        "looming",
+        recipeType
+);
+
+MOD.particle(
+        "sparkle",
+        particleType
+);
 ```
 
-## Other Registry Helpers
+## Enchantments
 
-Butterfly API also provides helpers for:
+Enchantments are data-driven in Minecraft 1.21.11.
 
-```java
-MOD.entity(...)
-MOD.blockEntityType(...)
-MOD.screenHandler(...)
-MOD.statusEffect(...)
-MOD.potion(...)
-MOD.recipeSerializer(...)
-MOD.recipeType(...)
-MOD.particle(...)
-MOD.tab(...)
+Define enchantment registry entries under:
+
+```text
+data/<modid>/enchantment/
 ```
 
-## Generic Registration
+## Painting Variants
 
-For registries without a dedicated shortcut, use:
+Painting variants are also data-driven.
 
-```java
-MOD.register(registry, "path", value);
+Define them under:
+
+```text
+data/<modid>/painting_variant/
 ```
 
-Butterfly API automatically creates the identifier using your mod namespace.
+## Client Registration
 
-## Registrar
+Renderers, screens, model layers, render layers, and particle factories should be registered from client code.
 
-The underlying registrar can be accessed directly:
-
-```java
-MOD.registrar();
-```
-
-For normal usage, the shortcut methods on `ModContext` are usually simpler.
-
-## Enchantments and Paintings
-
-Minecraft 1.21.11 handles enchantments and painting variants through data-driven dynamic registries.
-
-Because of this:
-
-```java
-MOD.enchantment(...)
-MOD.painting(...)
-```
-
-do not perform normal static registry registration.
-
-Their actual registry entries should be defined through Minecraft's data-driven systems.
+See [[Client Registration]].
 
 ## Related Pages
 
 * [[Mod Context]]
-* [[Creative Tabs]]
+* [[Items]]
+* [[Blocks and Multiblocks]]
 * [[Client Registration]]
+* [[Creative Tabs]]
