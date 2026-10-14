@@ -1,6 +1,6 @@
 # Butterfly API
 
-Butterfly API is a developer library for **Fabric mods** that reduces repetitive setup code while staying compatible with normal Minecraft and Fabric systems.
+Butterfly API 1.4.0 is a developer library for **Fabric mods** that reduces repetitive setup code while staying compatible with normal Minecraft and Fabric systems. It supports Minecraft 1.21.1, 1.21.11, 26.1, 26.2, and 26.3 through separate builds. See [[Supported Versions]] for compatibility details.
 
 ## Getting Started
 
@@ -39,6 +39,6 @@ Butterfly API supplies a registration key and keyed item settings. Content and c
 
 ## Documentation conventions
 
-Examples use **official Mojang names**, as in the current source. Imports and native types can differ for Yarn-mapped projects. Particle definitions are client-local and require your own networking for multiplayer triggers.
+Examples use **official Mojang names**. Imports and native types can differ for Yarn-mapped projects. Particle definitions are client-local and require your own networking for multiplayer triggers.
 
 This is developer documentation, not a replacement for Fabric and Minecraft APIs. The `internal` packages are implementation details, not stable integration targets.
