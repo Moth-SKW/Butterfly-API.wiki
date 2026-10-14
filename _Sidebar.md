@@ -3,6 +3,7 @@
 ### Getting Started
 
 * [[Home]]
+* [[Supported Versions]]
 * [[Installation]]
 * [[Quick Start]]
 
@@ -23,6 +24,16 @@
 * [[Creative Tabs]]
 * [[Tab Categories and Styling]]
 
+### Text API
+
+* [[Text API]]
+* [[Text Effects and Fonts]]
+* [[Expandable Tooltips]]
+
+### Particle API
+
+* [[Particle API]]
+
 ### Plush API
 
 * [[Plush API]]
@@ -32,6 +43,8 @@
 
 * [[Outline API]]
 * [[Outline Styles]]
+* [[Entity Outline Parts]]
+* [[Item Outlines]]
 * [[Server Outlines]]
 * [[Client Outlines]]
 
