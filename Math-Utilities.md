@@ -1,239 +1,77 @@
 # Math Utilities
 
-Butterfly API includes several small math helpers for common modding calculations.
+Butterfly API contains small, reusable math helpers under `moth.butterflyapi.math`. Examples here use **official Mojang mappings** (`Vec3`, `AABB`, `BlockPos`).
 
-The main utility classes are:
-
-* `Angles`
-* `Vecs`
-* `Boxes`
-* `Motion`
-* `Sampling`
-* `Scalars`
-* `YawPitch`
-
-## Angles
-
-Use `Angles` for common yaw, pitch, and look-direction calculations.
-
-### Angle Difference
+## Angles and rotations
 
 ```java
-double yawDelta =
-        Angles.deltaDegrees(
-                entity.getYaw(),
-                targetYaw
-        );
+import moth.butterflyapi.math.Angles;
+import moth.butterflyapi.math.YawPitch;
+
+var radians = Angles.radians(90.0D);
+var facing = Angles.direction(45.0D, -15.0D);
+YawPitch rotation = Angles.lookAt(sourcePosition, targetPosition);
 ```
 
-### Look Direction
-
-```java
-Vec3d direction =
-        Angles.lookDirection(entity);
-```
-
-### Look At a Position
-
-```java
-YawPitch look =
-        Angles.lookAt(
-                entity.getEyePos(),
-                target.getEyePos()
-        );
-```
-
-`lookAt(...)` returns a `YawPitch` value describing the rotation needed to look from one position toward another.
+`Angles` also includes wrapping, angle differences, interpolation, and `yaw` / `pitch` extraction. `YawPitch` represents yaw and pitch with helpers to produce a direction vector.
 
 ## Vectors
 
-Use `Vecs` for reusable vector operations.
-
-### Direction Between Two Points
-
 ```java
-Vec3d from =
-        new Vec3d(
-                entity.getX(),
-                entity.getY(),
-                entity.getZ()
-        );
+import moth.butterflyapi.math.Vecs;
+import net.minecraft.world.phys.Vec3;
 
-Vec3d to =
-        target.getEyePos();
-
-Vec3d towardTarget =
-        Vecs.direction(
-                from,
-                to,
-                Vec3d.ZERO
-        );
+Vec3 direction = Vecs.safeNormalize(new Vec3(1.0D, 0.0D, 2.0D));
+Vec3 middle = Vecs.midpoint(from, to);
+Vec3 reflected = Vecs.reflect(incoming, surfaceNormal);
 ```
 
-### Limit Vector Length
+Other helpers cover horizontal projections, interpolation, length clamping, segments, and point-to-segment distance.
+
+## Local 3D basis
+
+`Basis3` constructs an orthonormal frame from a forward direction, useful for placing things around a projectile, character, or emitter:
 
 ```java
-Vec3d capped =
-        Vecs.limitLength(
-                entity.getVelocity(),
-                0.5D
-        );
+import moth.butterflyapi.math.Basis3;
+
+Basis3 basis = Basis3.fromForward(forwardDirection);
+Vec3 offset = basis.offset(2.0D, 1.0D, 0.5D);
+Vec3 circleOffset = basis.radialDegrees(90.0D, 2.0D);
 ```
 
-### Reflect a Vector
+`offset(forward, right, up)` returns an offset vector, not an absolute world position. Add it to the center/origin as needed.
+
+## Bounding boxes
 
 ```java
-Vec3d reflected =
-        Vecs.reflect(
-                incoming,
-                surfaceNormal
-        );
+import moth.butterflyapi.math.Boxes;
+import net.minecraft.world.phys.AABB;
+
+AABB region = Boxes.around(center, 2.0D);
+AABB tunnel = Boxes.between(from, to, 0.5D);
 ```
 
-## Bounding Boxes
+`Boxes` also provides entity boxes, block-position boxes, center, and size.
 
-Use `Boxes` for common `Box` calculations.
+## Motion and sampling
 
-### Box Around a Position
+`Motion` supplies velocity, impulse, push/pull, and look-direction operations. `Sampling` provides points on circles/arcs and yaw/pitch spread directions. These operate on ordinary Minecraft values and entities rather than a custom physics engine.
+
+## Scalar helpers
 
 ```java
-Box searchArea =
-        Boxes.around(
-                entity.getEyePos(),
-                8.0D
-        );
+import moth.butterflyapi.math.Scalars;
+
+double t = Scalars.clamp01(progress);
+double value = Scalars.mapClamped(distance, 0.0D, 32.0D, 1.0D, 0.0D);
+double next = Scalars.approach(current, target, maxStep);
 ```
 
-### Box Between Two Points
-
-```java
-Box beamArea =
-        Boxes.between(
-                start,
-                end,
-                0.25D
-        );
-```
-
-### Box Center
-
-```java
-Vec3d center =
-        Boxes.center(searchArea);
-```
-
-## Motion
-
-Use `Motion` for common entity and projectile movement operations.
-
-### Push Away From a Source
-
-```java
-Motion.pushFrom(
-        target,
-        source,
-        0.8D,
-        0.2D
-);
-```
-
-### Pull Toward a Target
-
-```java
-Motion.pullToward(
-        projectile,
-        target,
-        0.4D,
-        0.0D
-);
-```
-
-### Set Velocity From Look Direction
-
-```java
-Motion.setVelocityFromLook(
-        projectile,
-        1.5D
-);
-```
-
-### Add Velocity Toward a Target
-
-```java
-Motion.addVelocityToward(
-        projectile,
-        target,
-        0.25D
-);
-```
-
-## Sampling
-
-`Sampling` can generate collections of positions for effects such as particles.
-
-Example circle:
-
-```java
-for (Vec3d point : Sampling.circle(
-        center,
-        new Vec3d(0.0D, 1.0D, 0.0D),
-        2.0D,
-        16
-)) {
-    world.addParticle(
-            particle,
-            point.x,
-            point.y,
-            point.z,
-            0.0D,
-            0.0D,
-            0.0D
-    );
-}
-```
-
-## Scalars
-
-Use `Scalars` for common number operations.
-
-### Clamp to 0–1
-
-```java
-double progress =
-        Scalars.clamp01(
-                Scalars.inverseLerp(
-                        value,
-                        min,
-                        max
-                )
-        );
-```
-
-### Map Between Ranges
-
-```java
-double mapped =
-        Scalars.mapClamped(
-                distance,
-                0.0D,
-                32.0D,
-                1.0D,
-                0.0D
-        );
-```
-
-### Approach a Target Value
-
-```java
-double eased =
-        Scalars.approach(
-                current,
-                target,
-                step
-        );
-```
+Also available: clamping, interpolation, inverse lerp, near-equality, rounding, and powers.
 
 ## Related Pages
 
-* [[Bootstrap Helpers]]
-* [[Quick Start]]
+- [[Quick Start]]
+- [[Particle API]]
+- [[Supported Versions]]
