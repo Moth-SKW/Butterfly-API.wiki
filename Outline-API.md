@@ -1,188 +1,78 @@
 # Outline API
 
-Butterfly API can render custom outlines around entities and block entities.
+Butterfly API can display configurable outlines on entities and block entities, with both server-synchronized and client-local control. Additional APIs support per-part entity outlines, held/dropped/GUI item outlines, and client-only block-position wireframes.
 
-Outlines can be controlled from the server for synced behavior or directly on the client for local-only effects.
-
-## Basic Outline Style
-
-Create an outline style with:
+## Create a style
 
 ```java
-import moth.butterflyapi.outline.OutlinePlacement;
 import moth.butterflyapi.outline.OutlineStyle;
+import moth.butterflyapi.outline.OutlinePlacement;
 
-OutlineStyle questStyle =
-        OutlineStyle.builder("#FFFFFF")
-                .thickness(2)
-                .placement(
-                        OutlinePlacement.CENTERED
-                )
-                .blackBorder(false)
-                .visibleThroughWalls(true)
-                .matchModelLayer(true)
-                .consistentThickness(true)
-                .build();
-```
-
-See [[Outline Styles]] for the individual style settings.
-
-## Server Outlines
-
-Use `ServerOutlines` when an outline should be controlled by the logical server.
-
-```java
-import moth.butterflyapi.outline.ServerOutlines;
-```
-
-### Set an Entity Outline
-
-```java
-ServerOutlines.set(
-        targetEntity,
-        questStyle
-);
-```
-
-### Clear an Entity Outline
-
-```java
-ServerOutlines.clear(
-        targetEntity
-);
-```
-
-This is suitable when the outline should be synced for viewers.
-
-## Viewer-Specific Outlines
-
-An outline can also be shown to one specific player.
-
-```java
-ServerOutlines.setFor(
-        player,
-        targetEntity,
-        OutlineStyle.builder("#66CCFF")
-                .thickness(3)
-                .placement(
-                        OutlinePlacement.OUTSIDE
-                )
-                .build()
-);
-```
-
-Clear that viewer-specific outline with:
-
-```java
-ServerOutlines.clearFor(
-        player,
-        targetEntity
-);
-```
-
-This allows different players to see different outlines for the same entity.
-
-## Block Entity Outlines
-
-Server outlines also support block entities.
-
-```java
-ServerOutlines.set(
-        displayCaseBlockEntity,
-        OutlineStyle.of("#FFFFFF")
-);
-```
-
-Clear it with:
-
-```java
-ServerOutlines.clear(
-        displayCaseBlockEntity
-);
-```
-
-## Client-Only Outlines
-
-For local effects that do not need server synchronization, use:
-
-```java
-import moth.butterflyapi.client.outline.ClientOutlines;
-```
-
-Set an outline:
-
-```java
-ClientOutlines.set(
-        entity,
-        OutlineStyle.builder("#FFAA33")
-                .thickness(2)
-                .build()
-);
-```
-
-Clear it:
-
-```java
-ClientOutlines.clear(entity);
-```
-
-Clear all local outlines:
-
-```java
-ClientOutlines.clearAll();
-```
-
-Client outlines should be used from client-side code.
-
-## Server vs Client
-
-Use `ServerOutlines` when:
-
-* The logical server controls the effect
-* The outline should be synchronized to clients
-* Different players may need different outline states
-
-Use `ClientOutlines` when:
-
-* The outline is purely local
-* Only the current client needs to know about it
-* No server synchronization is required
-
-## Custom Renderers
-
-Custom client renderers can contribute their own outline masks using:
-
-```java
-OutlineRenderers.capture(...)
-```
-
-This is useful when a renderer cannot be represented correctly by the normal outline capture process.
-
-## Outline-Only Block Entities
-
-A block entity whose renderer exists only to contribute to the outline mask can implement:
-
-```java
-OutlineOnlyBlockEntity
-```
-
-This allows the renderer to participate in the outline system without being treated like a normal visible block entity renderer.
-
-## Cutout and Translucent Rendering
-
-For custom renderers using cutout or translucent model layers, an outline style can use:
-
-```java
-OutlineStyle.builder("#FFFFFF")
-        .matchModelLayer(true)
+OutlineStyle style = OutlineStyle.builder("#66CCFF")
+        .thickness(2)
+        .placement(OutlinePlacement.CENTERED)
+        .visibleThroughWalls(true)
+        .blackBorder(false)
+        .consistentThickness(true)
         .build();
 ```
 
-This helps the outline mask follow the source renderer's model layer.
+For full style settings and limits, see [[Outline Styles]].
 
-## Related Pages
+## Combined entity outline
 
-* [[Outline Styles]]
-* [[Server Outlines]]
-* [[Client Outlines]]
-* [[Troubleshooting]]
+```java
+import moth.butterflyapi.outline.ServerOutlines;
+
+ServerOutlines.set(entity, style);
+ServerOutlines.clear(entity);
+```
+
+This shorthand outlines the combined rendered silhouette. To style body, armor slots, hands, and features separately, see [[Entity Outline Parts]].
+
+## Show only one viewer
+
+```java
+ServerOutlines.setFor(viewer, entity, style);
+ServerOutlines.clearFor(viewer, entity);
+```
+
+The `viewer` must be the appropriate `ServerPlayer`. Server APIs also accept block entities.
+
+## Local client outlines
+
+```java
+import moth.butterflyapi.client.outline.ClientOutlines;
+
+ClientOutlines.set(entity, style);
+ClientOutlines.clear(entity);
+```
+
+These affect only the current client. The client-only API can also outline `BlockPos` positions, but these are **unit-block wireframes** and have a restricted supported style set. See [[Client Outlines]].
+
+## Item outlines
+
+For a client-local item-type rule:
+
+```java
+import moth.butterflyapi.client.outline.ClientItemOutlines;
+import moth.butterflyapi.outline.ItemOutlineTarget;
+
+ClientItemOutlines.set(myItem, style, ItemOutlineTarget.GUI, ItemOutlineTarget.DROPPED);
+```
+
+For server-directed item outlines visible to a specific viewer, use `ServerItemOutlines`. See [[Item Outlines]].
+
+## Choose the appropriate API
+
+| Need | API |
+| --- | --- |
+| Server-synced entity/block-entity outlines | [[Server Outlines]] |
+| Local entity/block-entity and `BlockPos` outlines | [[Client Outlines]] |
+| Different body, armor, hand, and feature colors | [[Entity Outline Parts]] |
+| Held, dropped, and GUI item highlights | [[Item Outlines]] |
+| Thickness, wall visibility, placement, borders | [[Outline Styles]] |
+
+## Notes
+
+Outline rendering may vary with renderer architecture and Minecraft target; test visually. Call the client-only APIs solely on the physical client. Outline style data does not automatically implement equipment-change tracking or an item-type rule on the server.
