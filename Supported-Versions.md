@@ -1,10 +1,8 @@
 # Supported Versions
 
-Butterfly API builds separate Fabric mod JARs for each Minecraft target. It does **not** select Minecraft versions at runtime: choose the build matching the version of your game or development environment.
+Butterfly API 1.4.0 provides separate Fabric mod JARs for each supported Minecraft version. It does **not** select Minecraft versions at runtime: choose the build matching your game or development environment.
 
 ## Version matrix
-
-The current multi-version source tree has the following targets:
 
 | Minecraft | Java | Minecraft names in source/build | Distribution build |
 | --- | --- | --- | --- |
@@ -14,13 +12,11 @@ The current multi-version source tree has the following targets:
 | 26.2 | 25 | Unobfuscated Minecraft | Direct JAR |
 | 26.3 | 25 | Unobfuscated Minecraft | Direct JAR |
 
-These are **source-tree targets**, not a statement that every corresponding build has been publicly released. Check the published files before choosing a dependency version. Version 4.0.0 is the planned wiki/API update; the supplied development snapshot is still labeled 1.4.0 in its build properties.
-
 ## Choosing an artifact
 
 For your own mod, use the Butterfly API artifact built for the **same Minecraft version**. For end users, install the matching build and its required Fabric dependencies.
 
-When working with the current source repository, each target is a Stonecutter project. Examples (Windows):
+In the source repository, each Minecraft target is a Stonecutter project. Build commands for Windows:
 
 ```powershell
 .\gradlew.bat :1.21.1:buildAndCollect
@@ -30,11 +26,11 @@ When working with the current source repository, each target is a Stonecutter pr
 .\gradlew.bat :26.3:buildAndCollect
 ```
 
-Collected binaries are placed under `build/libs/<minecraft-version>/` in the source build. These are **contributor build commands**, not required steps for ordinary Modrinth users.
+Collected binaries are placed under `build/libs/<minecraft-version>/`. These commands are for developers building Butterfly API from source.
 
 ## Mappings and imports
 
-Examples in this wiki use **official Mojang names**, matching the current source. For instance:
+Examples in this wiki use **official Mojang names**. For instance:
 
 ```java
 import net.minecraft.world.item.Item;
@@ -54,9 +50,9 @@ Projects using Yarn names need equivalent mapped imports and method names. Minec
 - Some block-entity renderer and GUI APIs differ between targets. Keep client registrations inside your client initializer.
 - Definition-driven particle emitters are local client effects and have no automatic server-to-client network synchronization.
 
-## Release compatibility
+## Testing across versions
 
-A successful compile or launch does not prove every rendering feature has been visually tested. Verify creative tabs, text, outlines, progress bars, plushes, and particles in-game for the particular target you plan to support.
+When developing a mod for multiple Minecraft versions, test its creative tabs, text, outlines, progress bars, plushes, and particles in-game on each target.
 
 ## Related Pages
 
