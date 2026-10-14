@@ -1,84 +1,64 @@
 # Installation
 
-Butterfly API is a Fabric developer library for **Minecraft 1.21.11**.
+Butterfly API is a Fabric modding library. Select a published Butterfly build that **matches your Minecraft version**. The current source targets Minecraft `1.21.1`, `1.21.11`, `26.1`, `26.2`, and `26.3`, though the existence of a source target does not by itself confirm a public release. See [[Supported Versions]].
 
 ## Requirements
 
-Your development environment should use:
+| Minecraft | Java |
+| --- | --- |
+| 1.21.1, 1.21.11 | 21 |
+| 26.1, 26.2, 26.3 | 25 |
 
-* Minecraft 1.21.11
-* Java 21 or newer
-* Fabric Loader 0.18.1 or newer
-* Fabric API 0.141.5+1.21.11 or newer
+Fabric Loader and Fabric API must match your game version and the selected Butterfly release. Exact pinned development dependencies are maintained per target in the source project's `stonecutter.properties.toml`.
 
-## Add Butterfly API
+## Using Modrinth Maven (Groovy `build.gradle`)
 
-Add the Modrinth Maven repository to your `build.gradle`:
+When the desired Butterfly version has been published to Modrinth Maven, add:
 
 ```gradle
 repositories {
     maven {
-        url = "https://api.modrinth.com/maven"
+        url = uri("https://api.modrinth.com/maven")
     }
 }
-```
 
-Then add Butterfly API to your dependencies:
-
-```gradle
 dependencies {
-    modImplementation "maven.modrinth:butterfly-api:<version>"
+    modImplementation "maven.modrinth:butterfly-api:<published-version>"
 }
 ```
 
-Replace `<version>` with the Butterfly API version you want to use.
+Replace `<published-version>` with the **exact version identifier available from the published Modrinth Maven artifact**. Do not assume the unpublished 4.0.0 build exists yet, or that a development JAR is already on Modrinth.
 
-## Add the Mod Dependency
+## Declare the dependency
 
-Butterfly API's mod ID is:
-
-```text
-butterfly_api
-```
-
-Add it to the `depends` section of your `fabric.mod.json`:
+Your mod's `fabric.mod.json` should include Butterfly's mod ID:
 
 ```json
 {
   "depends": {
-    "butterfly_api": ">=<version>"
+    "butterfly_api": ">=<minimum-published-version>"
   }
 }
 ```
 
-Replace `<version>` with the minimum Butterfly API version your mod requires.
+Add this entry **inside your existing `depends` object**, preserving your other game, loader, and Fabric dependencies. Choose the minimum version you actually require. If you need a specific Minecraft-only variant, distribute/test against the matching game version; a dependency range does not make a JAR cross-version compatible.
 
-## Using a Local Build
+## Testing an unpublished local build
 
-If you are developing Butterfly API locally, you can publish it to your local Maven repository.
-
-From the Butterfly API project:
+From the Butterfly API source project, build the target you need:
 
 ```powershell
-.\gradlew.bat publishToMavenLocal
+.\gradlew.bat :1.21.11:buildAndCollect
 ```
 
-Then add `mavenLocal()` to your mod:
+Use the matching version's output from `build/libs/1.21.11/`. For development, either add the built JAR through your project's standard local dependency arrangement or publish an appropriate Maven artifact locally if your build is configured for that. Do not assume a future version's Modrinth coordinate already resolves.
 
-```gradle
-repositories {
-    mavenLocal()
-}
-```
+## Names and imports
 
-And use the local dependency:
-
-```gradle
-dependencies {
-    modImplementation "moth.butterflyapi:butterfly-api:<version>"
-}
-```
+The examples in these updated wiki pages use **official Mojang mappings** (`net.minecraft.world.item.Item`, etc.). If your mod uses Yarn mappings, translate the Minecraft class and method names while retaining Butterfly's `moth.butterflyapi` imports.
 
 ## Next
 
-Once Butterfly API is installed, continue to [[Quick Start]] to create your first `ModContext` and register content.
+- [[Quick Start]]
+- [[Mod Context]]
+- [[Supported Versions]]
