@@ -1,267 +1,72 @@
 # Troubleshooting
 
-This page covers common problems when using Butterfly API with Minecraft 1.21.11.
+## A dependency cannot be resolved
 
-## Creative Tab Shows Raw Translation Keys
+1. Confirm the Butterfly build is **published**, not just present in a local source tree.
+2. Check the exact published Maven version and that `https://api.modrinth.com/maven` is in `repositories`.
+3. Select a build targeting the same Minecraft version as your mod.
+4. Check Java 21 for Minecraft 1.21.x or Java 25 for 26.1–26.3 in the supplied source matrix.
 
-If a creative tab or category displays its translation key instead of a readable name, add the missing entries to:
+See [[Installation]] and [[Supported Versions]].
 
-```text
-assets/<modid>/lang/en_us.json
-```
+## Old wiki imports do not compile
 
-Example:
+The current source uses official Mojang names. For example, use `net.minecraft.world.item.Item`, `net.minecraft.world.level.block.Block`, `net.minecraft.network.chat.Component`, `net.minecraft.world.phys.Vec3`, and `net.minecraft.world.phys.AABB` in an official-mappings environment. Yarn-mapped projects must translate Minecraft names.
 
-```json
-{
-  "itemGroup.example_mod.main": "Example Mod",
-  "itemGroup.example_mod.category.materials": "Materials"
-}
-```
+## An item/block crashes during construction
 
-For more information, see [[Creative Tabs]].
+Use `MOD.item(path, factory)` / `MOD.block(path, factory)` or keyed `MOD.itemSettings(path)` / `MOD.blockSettings(path)`. The item/block must have its registry key in settings before construction. Avoid registering the same identifier twice.
 
-## Block or Item Crashes During Construction
+## A renderer or outline crashes on a dedicated server
 
-Minecraft 1.21.11 expects registry keys to be attached before many block and item constructors run.
+Client-only APIs include `MOD.client()`, `ClientTexts`, `ClientParticles`, `ExpandableTooltips`, `TooltipActions`, `ClientOutlines`, and `ClientItemOutlines`. Use them only from a physical-client initializer or client code, and keep their imports isolated from code loaded on the dedicated server.
 
-Use Butterfly's keyed settings:
+## My render-layer method does nothing on 26.x
 
-```java
-MOD.blockSettings("my_block");
-MOD.itemSettings("my_item");
-```
+The `cutout`, `cutoutMipped`, and `translucent` compatibility helpers deliberately have no registration side effect on **26.1 and newer**. See [[Client Registration]] for their per-version behavior.
 
-For example:
+## A definition-driven particle is not visible
 
-```java
-public static final Item EXAMPLE_ITEM =
-        new Item(
-                MOD.itemSettings("example_item")
-        );
-```
+- Confirm its resource lives at `assets/<namespace>/butterfly_particles/<path>.json`.
+- Call `ClientParticles.isDefined(id)` after resource reload.
+- Check client logs for strict JSON parse errors; unknown fields and invalid values are rejected.
+- Confirm `ClientParticles.spawn` runs on the **client main thread** and returned `true`.
+- Check the texture exists in the particle atlas and the client isn't at its emitter/particle limits.
+- If the trigger is a server event, send a packet yourself: the API does not synchronize particles automatically.
 
-When using Butterfly API's factory-based registration helpers, these settings are normally handled automatically.
+See [[Particle API]].
 
-See [[Mod Context]] and [[Registration]].
+## Text effects are not showing
 
-## Block Item Model Is Missing
+- Make sure you build/render a `Component` with the expected Butterfly render style.
+- Verify the actual client UI uses the appropriate Minecraft text-rendering path.
+- Confirm any custom font has corresponding resource files.
+- Test the effect in the Minecraft version being shipped; rendering internals differ across versions.
 
-Minecraft 1.21.11 normally requires both the item definition and item model.
+See [[Text API]], [[Text Effects and Fonts]], and [[Expandable Tooltips]].
 
-Check that both files exist:
+## An expandable tooltip never opens
 
-```text
-assets/<modid>/items/<id>.json
-assets/<modid>/models/item/<id>.json
-```
+Call `ExpandableTooltips.add(...)` while building the client tooltip list, not only once during item registration. Confirm the selected `TooltipExpandKey` maps to an actual input and that your tooltip callback executes when the tooltip is displayed.
 
-For blocks, also check:
+## An item outline is missing
 
-```text
-assets/<modid>/blockstates/<id>.json
-assets/<modid>/models/block/<id>.json
-```
+Client item rules apply by `Item` and `ItemOutlineTarget`. Ensure you selected the correct target (`MAIN_HAND`, `OFF_HAND`, `DROPPED`, or `GUI`) and configured it on the physical client. For server-directed held-item outlines, verify the holder currently holds the expected item; the helper clears the viewer's outline otherwise.
 
-See [[Resource Conventions]].
+See [[Item Outlines]] and [[Entity Outline Parts]].
 
-## Separate GUI or Held Model Is Missing
+## Block-position outlines reject a style
 
-Items using Butterfly's separate GUI and held model system normally use:
-
-```text
-assets/<modid>/items/<id>.json
-assets/<modid>/models/item/<id>.json
-assets/<modid>/models/item/<id>_held.json
-```
-
-Make sure the generated model identifiers match the files in your resources.
-
-See [[Items]].
-
-## Plush Sound Works but the Model Is Missing
-
-Check that all of the plush resource paths use the exact same plush ID:
-
-```text
-assets/<modid>/blockstates/<plush>.json
-assets/<modid>/models/block/<plush>.json
-assets/<modid>/models/item/<plush>.json
-assets/<modid>/items/<plush>.json
-assets/<modid>/textures/block/<plush>.png
-```
-
-For example, if the plush is registered as:
-
-```text
-glow_moth_plush
-```
-
-all of its resource files should use:
-
-```text
-glow_moth_plush
-```
-
-See [[Plush Resources]].
-
-## Plush Has No Sound
-
-Check that you have:
-
-```text
-assets/<modid>/sounds.json
-```
-
-and the corresponding sound file:
-
-```text
-assets/<modid>/sounds/<plush>_honk.ogg
-```
-
-The default plush sound ID is:
-
-```text
-<modid>:<plush_path>_honk
-```
-
-If you used:
-
-```java
-.sound(...)
-```
-
-on the plush definition, make sure your sound resources use the overridden sound ID instead.
-
-See [[Plush API]] and [[Plush Resources]].
-
-## Outlines Are Not Visible
-
-First make sure you are using the correct outline system.
-
-For local client-only outlines, use:
-
-```java
-ClientOutlines.set(...);
-```
-
-For outlines controlled and synchronized by the logical server, use:
-
-```java
-ServerOutlines.set(...);
-```
-
-See [[Client Outlines]] and [[Server Outlines]].
-
-## Cutout or Translucent Outline Is Incorrect
-
-For cutout or translucent renderers, try enabling model-layer matching:
-
-```java
-OutlineStyle.builder("#FFFFFF")
-        .matchModelLayer(true)
-        .build();
-```
-
-This helps the outline mask follow the source renderer's render layer.
-
-See [[Outline Styles]].
-
-## Custom Renderer Does Not Produce an Outline
-
-Custom renderers that need to contribute their own outline mask can use:
-
-```java
-OutlineRenderers.capture(...)
-```
-
-Block entities whose renderer exists only for outline-mask contribution can implement:
-
-```java
-OutlineOnlyBlockEntity
-```
+Position wireframes are restricted **one-block geometry**, not full model outlines. Avoid black borders, through-wall visibility, model-layer matching, or other unsupported style effects. Start with `ClientOutlines.set(position, "#FFAA00")`.
 
 See [[Client Outlines]].
 
-## Multiblock Pieces Vanish Immediately
+## A plush has no model or honk
 
-Make sure every required part position can be replaced when the multiblock is placed.
+Check the registered ID against all its asset paths. The default honk sound is `<modid>:<plush_path>_honk`; a customized `.sound(...)` needs matching audio resource definitions. Check `sounds.json`, blockstates, models, textures, and item definition files.
 
-The blockstate must also include the inherited multiblock properties:
+See [[Plush API]] and [[Plush Resources]].
 
-```text
-FACING
-PART_X
-PART_Y
-PART_Z
-```
+## A feature builds but fails visually
 
-`AbstractMultiblockBlock` automatically adds these properties.
-
-If your subclass overrides:
-
-```java
-appendProperties(...)
-```
-
-make sure you do not accidentally remove or omit the inherited properties.
-
-See [[Blocks and Multiblocks]].
-
-## Multiblock Cannot Be Placed
-
-If you are using `MultiblockPlacement` directly, check placement before creating the structure:
-
-```java
-boolean canPlace =
-        MultiblockPlacement.canPlace(
-                world,
-                origin,
-                facing,
-                shape,
-                context
-        );
-```
-
-Every part of the structure must have a valid replaceable location.
-
-See [[Blocks and Multiblocks]].
-
-## Client Helper Crashes on a Dedicated Server
-
-`MOD.client()` is only available on the physical client.
-
-Client helpers should be called from a `ClientModInitializer`, not from common/server initialization.
-
-For example:
-
-```java
-public final class ExampleClient
-        implements ClientModInitializer {
-
-    @Override
-    public void onInitializeClient() {
-        ExampleMod.MOD.cutout(
-                ExampleMod.EXAMPLE_BLOCK
-        );
-    }
-}
-```
-
-See [[Client Registration]].
-
-## Still Having Problems?
-
-Check the related API page for the system you are using:
-
-* [[Installation]]
-* [[Quick Start]]
-* [[Mod Context]]
-* [[Registration]]
-* [[Items]]
-* [[Blocks and Multiblocks]]
-* [[Creative Tabs]]
-* [[Plush API]]
-* [[Outline API]]
-* [[Math Utilities]]
-* [[Resource Conventions]]
+A compile or successful client/server startup does not guarantee complete gameplay-level validation. Test creative inventory layouts, font/text effects, outline passes, progress bars, plush animations, multiblocks, and actual particle spawning for each target version.
