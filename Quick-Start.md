@@ -45,7 +45,7 @@ public final class ModItems {
 
 `ModItems.init()` makes sure the class is initialized during your common mod entrypoint. The item is registered under `example_mod:widget`; keyed item properties are supplied before construction.
 
-You can also use the new facade:
+You can also use the item facade:
 
 ```java
 Item another = ExampleMod.MOD.items().create("another", Item::new);
