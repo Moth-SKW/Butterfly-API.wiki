@@ -1,169 +1,58 @@
 # Plush API
 
-Butterfly API includes a reusable system for creating interactive plush blocks.
+Butterfly API creates reusable, interactive plush blocks using **standard Minecraft block models**; GeckoLib is not required. A registered plush includes its block, matching item, shared block entity support, honk sound, and squish interaction.
 
-Butterfly plushes use normal Minecraft block models and do **not** use GeckoLib.
+## Register plush definitions
 
-A Butterfly plush includes:
-
-* A placed block
-* A matching block item
-* A shared plush block entity type
-* A honk sound
-* Squish state when interacted with
-* Normal block-model lighting
-* Cutout texture support
-
-## Creating a Plush Entrypoint
-
-Create a class that implements `PlushEntrypoint`.
+Implement `PlushEntrypoint`:
 
 ```java
-package com.example;
-
 import moth.butterflyapi.plush.PlushEntrypoint;
 import moth.butterflyapi.plush.PlushRegistrar;
 
-public final class ExamplePlushes
-        implements PlushEntrypoint {
-
+public final class ExamplePlushes implements PlushEntrypoint {
     @Override
-    public void registerPlushes(
-            PlushRegistrar registrar
-    ) {
-        registrar.plush(
-                ExampleMod.MOD,
-                "glow_moth_plush"
-        );
+    public void registerPlushes(PlushRegistrar registrar) {
+        registrar.plush(ExampleMod.MOD, "glow_moth_plush");
     }
 }
 ```
 
-## Register the Entrypoint
-
-Add your plush entrypoint to `fabric.mod.json`.
+Declare it in the `entrypoints` section of `fabric.mod.json`:
 
 ```json
 {
   "entrypoints": {
-    "butterfly_api:plush": [
-      "com.example.ExamplePlushes"
-    ]
+    "butterfly_api:plush": ["com.example.ExamplePlushes"]
   }
 }
 ```
 
-Butterfly will call this entrypoint and register your plushes.
+Merge this into your existing JSON rather than replacing other entrypoints. Butterfly collects the definitions and registers them during its plush bootstrap.
 
-## Customizing a Plush
-
-Pass a builder callback when the plush needs additional settings.
+## Customize sound and interaction
 
 ```java
-registrar.plush(
-        ExampleMod.MOD,
-        "heavy_plush",
-        plush -> plush
-                .sound("glow_moth_plush_honk")
-                .blockSettings(
-                        AbstractBlock.Settings.create()
-                                .strength(0.5F)
-                                .sounds(
-                                        BlockSoundGroup.WOOL
-                                )
-                                .nonOpaque()
-                                .dynamicBounds()
-                )
-                .itemSettings(
-                        ExampleMod.MOD
-                                .itemSettings(
-                                        "heavy_plush"
-                                )
-                                .maxCount(16)
-                )
-                .onUse(
-                        blockEntity ->
-                                blockEntity.markDirty()
-                )
+registrar.plush(ExampleMod.MOD, "glow_moth_plush", plush -> plush
+        .sound("glow_moth_plush_honk")
+        .soundVolume(0.8F)
+        .soundPitch(0.9F, 1.1F)
+        .soundCooldownTicks(10)
+        .onUse(blockEntity -> blockEntity.setChanged())
 );
 ```
 
-## Custom Sound
+- `.sound(String)` changes the sound identifier in the mod's namespace.
+- `.soundVolume(float)` accepts values from **0.0 to 4.0**.
+- `.soundPitch(float)` sets a constant pitch; `.soundPitch(min, max)` selects a range. Both values must be from **0.5 to 2.0**, with `min <= max`.
+- `.soundCooldownTicks(int)` must be nonnegative; `0` is the default.
+- `.onUse(...)` runs your optional custom use behavior.
 
-Override the normal plush sound with:
+Default settings are volume `1.0`, pitch `1.0`, and **no sound cooldown**, preserving the previous behavior unless you opt in.
 
-```java
-.sound("glow_moth_plush_honk")
-```
+You can also configure `.blockSettings(...)` and `.itemSettings(...)` through the builder. For low-level usage, `MOD.plush("id")` provides a `PlushDefinition.Builder`.
 
-The default sound ID for a plush is:
-
-```text
-<modid>:<plush_path>_honk
-```
-
-For example:
-
-```text
-example_mod:glow_moth_plush_honk
-```
-
-## Custom Block Settings
-
-Use `.blockSettings(...)` when the plush needs different block properties.
-
-```java
-.blockSettings(
-        AbstractBlock.Settings.create()
-                .strength(0.5F)
-                .sounds(BlockSoundGroup.WOOL)
-                .nonOpaque()
-                .dynamicBounds()
-)
-```
-
-## Custom Item Settings
-
-Use `.itemSettings(...)` to modify the matching plush item.
-
-```java
-.itemSettings(
-        ExampleMod.MOD
-                .itemSettings("heavy_plush")
-                .maxCount(16)
-)
-```
-
-## Interaction Callback
-
-Use `.onUse(...)` to add custom behavior when the plush is used.
-
-```java
-.onUse(
-        blockEntity ->
-                blockEntity.markDirty()
-)
-```
-
-## Plush Tags
-
-Registered plush blocks are automatically added to:
-
-```java
-ButterflyApiTags.PLUSH_BLOCKS
-```
-
-Registered plush items are automatically added to:
-
-```java
-ButterflyApiTags.PLUSH_ITEMS
-```
-
-These shared tags can be used when code needs to recognize Butterfly-compatible plushes.
-
-## Basic Resource List
-
-A plush normally uses:
+## Resource checklist
 
 ```text
 assets/<modid>/blockstates/<plush>.json
@@ -175,14 +64,15 @@ assets/<modid>/sounds.json
 assets/<modid>/sounds/<plush>_honk.ogg
 
 data/<modid>/loot_table/blocks/<plush>.json
-data/<modid>/recipe/<plush>.json
 ```
 
-See [[Plush Resources]] for the resource setup reference.
+The default sound ID is `<modid>:<plush>_honk`. Custom sound paths require matching sound declarations and audio resources. See [[Plush Resources]] for the complete asset setup.
+
+Registered plush blocks and items participate in the shared tags exposed by `ButterflyApiTags`. See [[Shared Tags]].
 
 ## Related Pages
 
-* [[Plush Resources]]
-* [[Shared Tags]]
-* [[Resource Conventions]]
-* [[Troubleshooting]]
+- [[Plush Resources]]
+- [[Shared Tags]]
+- [[Resource Conventions]]
+- [[Troubleshooting]]
