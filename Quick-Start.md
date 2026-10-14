@@ -1,12 +1,10 @@
 # Quick Start
 
-The easiest way to begin using Butterfly API is to create a `ModContext` for your mod.
+This example assumes you have already installed a Butterfly API build for your Minecraft target (see [[Installation]]) and that your project uses **official Mojang mappings**.
 
-A `ModContext` gives you access to Butterfly API's registration helpers, identifiers, creative tabs, client helpers, and other utilities.
+## Create a `ModContext`
 
-## Create a ModContext
-
-Inside your main mod class:
+In your main Fabric mod initializer:
 
 ```java
 package com.example;
@@ -14,116 +12,79 @@ package com.example;
 import moth.butterflyapi.ButterflyApi;
 import moth.butterflyapi.mod.ModContext;
 import net.fabricmc.api.ModInitializer;
+import net.minecraft.world.item.Item;
 
-public class ExampleMod implements ModInitializer {
-
+public final class ExampleMod implements ModInitializer {
     public static final ModContext MOD =
             ButterflyApi.mod("example_mod", "Example Mod");
 
     @Override
     public void onInitialize() {
+        ModItems.init();
     }
 }
 ```
 
-Replace:
+`example_mod` must match your `fabric.mod.json` ID and asset namespace. Normally keep one context and share it throughout the mod.
 
-```text
-example_mod
-```
-
-with your mod ID, and:
-
-```text
-Example Mod
-```
-
-with your mod's display name.
-
-You should normally create one `ModContext` and reuse it throughout your mod.
-
-## Register an Item
-
-You can now use the context to register content.
-
-For example:
+## Register an item
 
 ```java
-import net.minecraft.item.Item;
+package com.example;
 
-public static final Item EXAMPLE_ITEM = MOD.item(
-        "example_item",
-        settings -> new Item(settings)
-);
+import net.minecraft.world.item.Item;
+
+public final class ModItems {
+    public static final Item WIDGET = ExampleMod.MOD.item("widget", Item::new);
+
+    private ModItems() {}
+
+    public static void init() {}
+}
 ```
 
-This registers:
+`ModItems.init()` makes sure the class is initialized during your common mod entrypoint. The item is registered under `example_mod:widget`; keyed item properties are supplied before construction.
 
-```text
-example_mod:example_item
-```
-
-Butterfly API automatically creates the correct registry key and item settings before the item is constructed.
-
-## Create Identifiers
-
-You can also create namespaced identifiers using:
+You can also use the new facade:
 
 ```java
-MOD.id("example_item");
+Item another = ExampleMod.MOD.items().create("another", Item::new);
 ```
 
-This produces:
+Keep registration in a place that only executes once during the correct startup phase; registering duplicate IDs fails.
 
-```text
-example_mod:example_item
-```
-
-Instead of repeatedly writing:
+## Namespaced IDs and settings
 
 ```java
-Identifier.of("example_mod", "example_item");
+var id = ExampleMod.MOD.id("widget");
+var itemProperties = ExampleMod.MOD.itemSettings("widget");
+var blockProperties = ExampleMod.MOD.blockSettings("display_case");
 ```
 
-## Keyed Settings
+These are particularly useful when using custom constructors or low-level registration. Ordinary factory methods already supply keyed settings.
 
-Minecraft 1.21.11 expects blocks and items to have their registry keys attached to their settings before construction.
+## Client initialization
 
-Butterfly API provides:
+Put renderer, screen, and particle-factory registration in a separate client initializer:
 
 ```java
-MOD.itemSettings("example_item");
+package com.example;
+
+import net.fabricmc.api.ClientModInitializer;
+
+public final class ExampleModClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        var client = ExampleMod.MOD.client();
+    }
+}
 ```
 
-and:
+Declare this class in the `client` entrypoints of `fabric.mod.json`. **Never call `MOD.client()` from a physical dedicated server.**
 
-```java
-MOD.blockSettings("example_block");
-```
+## What's next?
 
-These create settings containing the correct registry key for your mod.
-
-When using Butterfly API's factory-based registration methods, this is handled automatically.
-
-## Common ModContext Helpers
-
-Your context provides access to:
-
-```java
-MOD.id(...)
-MOD.item(...)
-MOD.block(...)
-MOD.sound(...)
-
-MOD.registrar()
-MOD.tabs()
-MOD.client()
-```
-
-There are additional registration methods for other Minecraft registry types.
-
-## Next
-
-For more information about the context itself, see [[Mod Context]].
-
-For all available registration helpers, see [[Registration]].
+- [[Mod Context]] — further helpers
+- [[Items]] — item builder, modifiers, and progress bars
+- [[Registration]] — registry shortcuts
+- [[Text API]], [[Particle API]], [[Outline API]] — specialized features
