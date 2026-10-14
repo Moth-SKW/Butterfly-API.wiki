@@ -1,128 +1,78 @@
 # Server Outlines
 
-`ServerOutlines` controls outlines from the logical server.
+`ServerOutlines` controls entity and block-entity highlights from the **logical server** and supports per-viewer overrides. Styling code shown here uses the `moth.butterflyapi.outline` package.
 
-Use server outlines when the server should decide which entities or block entities are outlined.
+## Set and clear a global entity outline
 
 ```java
 import moth.butterflyapi.outline.ServerOutlines;
+import moth.butterflyapi.outline.OutlineStyle;
+
+OutlineStyle quest = OutlineStyle.of("#66CCFF");
+ServerOutlines.set(targetEntity, quest);
+ServerOutlines.clear(targetEntity);
 ```
 
-## Outline an Entity
-
-Create a style:
+## Viewer-specific outlines
 
 ```java
-OutlineStyle style =
-        OutlineStyle.builder("#FFFFFF")
-                .thickness(2)
-                .build();
+ServerOutlines.setFor(viewer, targetEntity, quest);
+ServerOutlines.clearFor(viewer, targetEntity);
 ```
 
-Then apply it:
+Use this when different players should see different outlines for the same entity.
+
+## Per-part entity outlines
 
 ```java
-ServerOutlines.set(
-        targetEntity,
-        style
+import moth.butterflyapi.outline.EntityOutlinePart;
+
+ServerOutlines.setPart(targetEntity, EntityOutlinePart.MAIN_HAND, quest);
+ServerOutlines.setPartFor(viewer, targetEntity, EntityOutlinePart.BODY, quest);
+ServerOutlines.clearPartFor(viewer, targetEntity, EntityOutlinePart.BODY);
+```
+
+For the full builder and armor helpers, see [[Entity Outline Parts]]. `ServerOutlines.getOutline(entity)` and `getOutlineFor(viewer, entity)` retrieve the stored `EntityOutline` when available.
+
+## Armor highlights
+
+```java
+import net.minecraft.world.entity.EquipmentSlot;
+
+ServerOutlines.setArmor(targetEntity, EquipmentSlot.HEAD, quest);
+
+int changed = ServerOutlines.setArmorOnWearers(
+        serverLevel,
+        myHelmetItem,
+        EquipmentSlot.HEAD,
+        quest
 );
 ```
 
-## Clear an Entity Outline
+The wearer search applies to loaded living entities in that world at the moment of the call; it should run on the logical server thread. It is not automatically updated when equipment changes.
+
+## Block-entity outlines
 
 ```java
-ServerOutlines.clear(
-        targetEntity
-);
+ServerOutlines.set(myBlockEntity, quest);
+ServerOutlines.setFor(viewer, myBlockEntity, quest);
+ServerOutlines.clear(myBlockEntity);
+ServerOutlines.clearFor(viewer, myBlockEntity);
 ```
 
-## Viewer-Specific Outlines
+## Server-directed item outlines
 
-Butterfly API can show an outline to one specific player.
+Use `ServerItemOutlines` for a specific viewer's held/dropped item outlines, after confirming the entity currently holds or contains the expected item. Details are in [[Item Outlines]].
 
-```java
-ServerOutlines.setFor(
-        player,
-        targetEntity,
-        OutlineStyle.builder("#66CCFF")
-                .thickness(3)
-                .placement(
-                        OutlinePlacement.OUTSIDE
-                )
-                .build()
-);
-```
+## Limitations
 
-This allows the server to control which viewer receives the outline.
-
-## Clear a Viewer-Specific Outline
-
-```java
-ServerOutlines.clearFor(
-        player,
-        targetEntity
-);
-```
-
-## Block Entity Outlines
-
-`ServerOutlines` also supports block entities.
-
-```java
-ServerOutlines.set(
-        displayCaseBlockEntity,
-        OutlineStyle.of("#FFFFFF")
-);
-```
-
-## Clear a Block Entity Outline
-
-```java
-ServerOutlines.clear(
-        displayCaseBlockEntity
-);
-```
-
-## Example
-
-```java
-OutlineStyle questStyle =
-        OutlineStyle.builder("#FFFFFF")
-                .thickness(2)
-                .placement(
-                        OutlinePlacement.CENTERED
-                )
-                .visibleThroughWalls(true)
-                .build();
-
-ServerOutlines.set(
-        targetEntity,
-        questStyle
-);
-```
-
-Later:
-
-```java
-ServerOutlines.clear(
-        targetEntity
-);
-```
-
-## When to Use ServerOutlines
-
-Use `ServerOutlines` when:
-
-* The logical server controls the outline
-* The outline should be synchronized to clients
-* Different players may need different outline states
-* A block entity should receive a synchronized outline
-
-For a purely local effect, use [[Client Outlines]] instead.
+- `ServerOutlines` has **no `BlockPos` wireframe API**. Use the client-local [[Client Outlines]] helpers for that.
+- Server-to-client outline synchronization does not imply persistent storage for arbitrary equipment tracking rules.
+- Custom renderers may require in-game testing on each version.
 
 ## Related Pages
 
-* [[Outline API]]
-* [[Outline Styles]]
-* [[Client Outlines]]
-* [[Troubleshooting]]
+- [[Outline API]]
+- [[Entity Outline Parts]]
+- [[Item Outlines]]
+- [[Client Outlines]]
