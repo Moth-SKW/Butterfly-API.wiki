@@ -1,184 +1,86 @@
 # Registration
 
-Butterfly API provides shortcuts for common Minecraft registration through your `ModContext`.
-
-```java
-public static final ModContext MOD =
-        ButterflyApi.mod("example_mod", "Example Mod");
-```
+The `ModContext` helper registers most common static Minecraft content using your mod namespace and correct registry keys. Examples use **official Mojang mappings**.
 
 ## Items
 
-Register an item with:
-
 ```java
-import net.minecraft.item.Item;
+import net.minecraft.world.item.Item;
 
 public static final Item SILK_SCRAP = MOD.item(
         "silk_scrap",
-        settings -> new Item(settings.maxCount(64))
+        properties -> new Item(properties.stacksTo(64))
 );
 ```
 
-This registers the item as:
+Or:
 
-```text
-example_mod:silk_scrap
+```java
+Item silkScrap = MOD.items().create("silk_scrap", Item::new);
 ```
 
-For additional item-specific helpers, see [[Items]].
+Choose one route per ID; both register through the same underlying context. For item progress bars, see [[Items]].
 
 ## Blocks
 
-Register a block with a matching block item using:
-
 ```java
-import net.minecraft.block.Block;
-import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 
 public static final Block POLISHED_SILK = MOD.block(
         "polished_silk",
-        settings -> new Block(settings
+        properties -> new Block(properties
                 .strength(1.5F, 3.0F)
-                .sounds(BlockSoundGroup.WOOL))
+                .sound(SoundType.WOOL))
 );
 ```
 
-## Blocks Without Items
-
-Use `blockOnly(...)` when the block should not receive a matching block item.
-
-```java
-public static final Block INVISIBLE_TRIGGER = MOD.blockOnly(
-        "invisible_trigger",
-        new Block(MOD.blockSettings("invisible_trigger")
-                .noCollision()
-                .nonOpaque())
-);
-```
-
-## Block Builder
-
-For blocks requiring additional customization, use:
-
-```java
-MOD.blockBuilder(...)
-```
-
-The block builder supports:
-
-* Custom block settings
-* Custom item settings
-* Custom block item factories
-* Tall block items
-* Blocks without items
-
-It also returns both the registered block and item through `BlockRegistration`.
-
-See [[Blocks and Multiblocks]] for the full block API.
+`MOD.block(...)` creates the matching block item. `MOD.blockOnly(...)` registers a block without an item. More configuration, custom block items, and multiblocks are covered in [[Blocks and Multiblocks]].
 
 ## Sounds
 
-Register a sound event with:
-
 ```java
-import net.minecraft.sound.SoundEvent;
+import net.minecraft.sounds.SoundEvent;
 
-public static final SoundEvent SILK_CHIME =
-        MOD.sound("silk_chime");
+SoundEvent chime = MOD.sound("silk_chime");
 ```
 
-The corresponding sound should be defined in:
+The registration does not provide audio files automatically. Add your `assets/<modid>/sounds.json` and referenced `.ogg` resources.
+
+## Additional static registration shortcuts
+
+- `MOD.entity(path, entityType)`
+- `MOD.blockEntityType(path, blockEntityType)`
+- `MOD.screenHandler(path, menuType)`
+- `MOD.statusEffect(path, effect)`
+- `MOD.potion(path, potion)`
+- `MOD.recipeSerializer(path, serializer)`
+- `MOD.recipeType(path, recipeType)`
+- `MOD.particle(path, nativeParticleType)`
+
+These overloads expect the Minecraft objects/types appropriate for the selected version. For client-side native particle factories, see [[Client Registration]].
+
+## Data-driven registries
+
+**Enchantments and painting variants** are data-driven in the current supported Minecraft versions. Provide their resource/data definitions under:
 
 ```text
-assets/<modid>/sounds.json
+data/<modid>/enchantment/<id>.json
+data/<modid>/painting_variant/<id>.json
 ```
 
-Example:
+The low-level `Registrar.enchantment(...)` and `Registrar.painting(...)` paths intentionally reject direct registration with an explanatory exception.
 
-```json
-{
-  "silk_chime": {
-    "sounds": [
-      "example_mod:silk_chime"
-    ]
-  }
-}
-```
+## Important distinctions
 
-## Other Registration Shortcuts
-
-Butterfly API also provides shortcuts for:
-
-```java
-MOD.entity("fluttering_mob", entityType);
-
-MOD.blockEntityType(
-        "display_case",
-        blockEntityType
-);
-
-MOD.screenHandler(
-        "display_case",
-        screenHandlerType
-);
-
-MOD.statusEffect(
-        "silk_touchdown",
-        statusEffect
-);
-
-MOD.potion(
-        "silk_touchdown",
-        potion
-);
-
-MOD.recipeSerializer(
-        "looming",
-        recipeSerializer
-);
-
-MOD.recipeType(
-        "looming",
-        recipeType
-);
-
-MOD.particle(
-        "sparkle",
-        particleType
-);
-```
-
-## Enchantments
-
-Enchantments are data-driven in Minecraft 1.21.11.
-
-Define enchantment registry entries under:
-
-```text
-data/<modid>/enchantment/
-```
-
-## Painting Variants
-
-Painting variants are also data-driven.
-
-Define them under:
-
-```text
-data/<modid>/painting_variant/
-```
-
-## Client Registration
-
-Renderers, screens, model layers, render layers, and particle factories should be registered from client code.
-
-See [[Client Registration]].
+- `MOD.particle(...)` registers a native Minecraft particle type; it is **not** the definition-driven [[Particle API]].
+- Registration helpers are not a substitute for resource files, translations, recipes, or loot tables.
+- Do not register the same identifier twice.
 
 ## Related Pages
 
-* [[Mod Context]]
-* [[Items]]
-* [[Blocks and Multiblocks]]
-* [[Client Registration]]
-* [[Creative Tabs]]
+- [[Mod Context]]
+- [[Items]]
+- [[Blocks and Multiblocks]]
+- [[Client Registration]]
+- [[Resource Conventions]]
