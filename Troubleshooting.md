@@ -2,16 +2,15 @@
 
 ## A dependency cannot be resolved
 
-1. Confirm the Butterfly build is **published**, not just present in a local source tree.
-2. Check the exact published Maven version and that `https://api.modrinth.com/maven` is in `repositories`.
-3. Select a build targeting the same Minecraft version as your mod.
-4. Check Java 21 for Minecraft 1.21.x or Java 25 for 26.1–26.3 in the supplied source matrix.
+1. Check the Modrinth Maven version and confirm that `https://api.modrinth.com/maven` is listed in `repositories`.
+2. Select a Butterfly API build targeting the same Minecraft version as your mod.
+3. Check Java 21 for Minecraft 1.21.x or Java 25 for Minecraft 26.1–26.3.
 
 See [[Installation]] and [[Supported Versions]].
 
-## Old wiki imports do not compile
+## The wiki imports do not compile
 
-The current source uses official Mojang names. For example, use `net.minecraft.world.item.Item`, `net.minecraft.world.level.block.Block`, `net.minecraft.network.chat.Component`, `net.minecraft.world.phys.Vec3`, and `net.minecraft.world.phys.AABB` in an official-mappings environment. Yarn-mapped projects must translate Minecraft names.
+These examples use official Mojang names. For example, use `net.minecraft.world.item.Item`, `net.minecraft.world.level.block.Block`, `net.minecraft.network.chat.Component`, `net.minecraft.world.phys.Vec3`, and `net.minecraft.world.phys.AABB` in an official-mappings environment. Yarn-mapped projects must translate Minecraft names.
 
 ## An item/block crashes during construction
 
