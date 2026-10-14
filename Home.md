@@ -2,8 +2,6 @@
 
 Butterfly API is a developer library for **Fabric mods** that reduces repetitive setup code while staying compatible with normal Minecraft and Fabric systems.
 
-The ongoing 4.0.0 documentation update describes the multi-version API under development. Refer to [[Supported Versions]] for the source targets and release-status caveat; the uploaded source snapshot is currently labeled `1.4.0` in build properties.
-
 ## Getting Started
 
 1. [[Supported Versions]] — pick a Minecraft target and Java version.
